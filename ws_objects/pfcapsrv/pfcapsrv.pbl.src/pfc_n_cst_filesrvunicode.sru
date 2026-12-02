@@ -236,6 +236,8 @@ public function boolean of_DirectoryExists (string as_directoryname);///////////
 //////////////////////////////////////////////////////////////////////////////
 //	Rev. History:	Version
 //						5.0   Initial version
+//						2025	False for a missing path; attributes above the directory
+//								bit (OneDrive's pinned folders) no longer overflow (#201)
 //////////////////////////////////////////////////////////////////////////////
 /*
  * Open Source PowerBuilder Foundation Class Libraries
@@ -261,12 +263,12 @@ ULong	lul_RC
 
 lul_RC = GetFileAttributesW(as_DirectoryName)
 
-// Check if 5th bit is set, if so this is a directory
-If Mod(Integer(lul_RC / 16), 2) > 0 Then 
-	Return True
-Else
-	Return False
-End If
+// INVALID_FILE_ATTRIBUTES: the path doesn't exist
+If lul_RC = 4294967295 Then Return False
+
+// FILE_ATTRIBUTE_DIRECTORY (16). Mod keeps only the bits below 32, so higher
+// attributes, such as OneDrive's FILE_ATTRIBUTE_PINNED (0x80000), don't matter
+Return Mod(lul_RC, 32) >= 16
 end function
 
 public function integer of_changedirectory (string as_newdirectory);//////////////////////////////////////////////////////////////////////////////
